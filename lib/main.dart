@@ -3,6 +3,7 @@ import 'app_constants.dart';
 import 'models/food_item.dart';
 import 'database/database_helper.dart';
 import 'pages/kontak_page.dart';
+import 'utils/food_validator.dart';
 
 void main() {
   runApp(const SisiBaikApp());
@@ -733,7 +734,8 @@ class TambahMakananPage extends StatefulWidget {
   const TambahMakananPage({super.key, this.item});
 
   @override
-  State<TambahMakananPage> createState() => _TambahMakananPageState();
+  State<TambahMakananPage> createState() =>
+      _TambahMakananPageState();
 }
 
 class _TambahMakananPageState extends State<TambahMakananPage> {
@@ -755,7 +757,9 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
   @override
   void initState() {
     super.initState();
+
     final item = widget.item;
+
     if (item != null) {
       namaController.text = item.nama;
       deskripsiController.text = item.deskripsi;
@@ -776,33 +780,31 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
     super.dispose();
   }
 
+  // VALIDASI DAN SIMPAN MAKANAN
   void simpanMakanan() {
-    if (namaController.text.trim().isEmpty ||
-        deskripsiController.text.trim().isEmpty ||
-        lokasiController.text.trim().isEmpty ||
-        porsiController.text.trim().isEmpty ||
-        waktuController.text.trim().isEmpty) {
+    final pesanError = FoodValidator.validateForm(
+      nama: namaController.text,
+      deskripsi: deskripsiController.text,
+      lokasi: lokasiController.text,
+      porsi: porsiController.text,
+      batasWaktu: waktuController.text,
+    );
+
+    if (pesanError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Semua kolom harus diisi!'),
+        SnackBar(
+          content: Text(pesanError),
+          backgroundColor: Colors.red,
         ),
       );
       return;
     }
 
-    final porsi = int.tryParse(porsiController.text);
-
-    if (porsi == null || porsi <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Jumlah porsi harus berupa angka positif.'),
-        ),
-      );
-      return;
-    }
+    final porsi = int.parse(porsiController.text.trim());
 
     final makananBaru = FoodItem(
-      id: widget.item?.id ?? DateTime.now().microsecondsSinceEpoch,
+      id: widget.item?.id ??
+          DateTime.now().microsecondsSinceEpoch,
       nama: namaController.text.trim(),
       deskripsi: deskripsiController.text.trim(),
       lokasi: lokasiController.text.trim(),
@@ -822,24 +824,33 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
     return Scaffold(
       backgroundColor: cream,
       appBar: AppBar(
-        title: Text(widget.item == null ? 'Bagikan Makanan' : 'Edit Makanan'),
+        title: Text(
+          widget.item == null
+              ? 'Bagikan Makanan'
+              : 'Edit Makanan',
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            widget.item == null ? 'Ayo Berbagi Kebaikan! 💚' : 'Perbarui Informasi Makanan',
-            style: TextStyle(
+            widget.item == null
+                ? 'Ayo Berbagi Kebaikan! 💚'
+                : 'Perbarui Informasi Makanan',
+            style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
             ),
           ),
+
           const SizedBox(height: 8),
+
           Text(
             widget.item == null
                 ? 'Lengkapi informasi makanan yang ingin kamu bagikan.'
                 : 'Ubah informasi makanan yang sudah kamu publikasikan.',
           ),
+
           const SizedBox(height: 25),
 
           formInput(
@@ -856,14 +867,16 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
           ),
 
           const SizedBox(height: 12),
+
           const Text(
             'Kategori Makanan',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
+
           const SizedBox(height: 8),
 
           DropdownButtonFormField<String>(
-            value: kategori,
+            initialValue: kategori,
             decoration: InputDecoration(
               filled: true,
               fillColor: Colors.white,
@@ -916,7 +929,9 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
               onPressed: simpanMakanan,
               icon: const Icon(Icons.volunteer_activism),
               label: Text(
-                widget.item == null ? 'Publikasikan Makanan' : 'Simpan Perubahan',
+                widget.item == null
+                    ? 'Publikasikan Makanan'
+                    : 'Simpan Perubahan',
                 style: const TextStyle(fontSize: 16),
               ),
               style: ElevatedButton.styleFrom(
@@ -948,7 +963,9 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
               fontWeight: FontWeight.bold,
             ),
           ),
+
           const SizedBox(height: 8),
+
           TextField(
             controller: controller,
             maxLines: maxLines,
