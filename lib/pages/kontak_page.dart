@@ -310,10 +310,10 @@ class _KontakPageState extends State<KontakPage> {
       ),
       body: _memuat
           ? const Center(child: CircularProgressIndicator())
-          : !_izinDiberikan
-              ? _buildStatusIzin()
-              : _pesanError != null
-                  ? _buildError()
+          : _pesanError != null
+              ? _buildError()
+              : !_izinDiberikan
+                  ? _buildStatusIzin()
                   : Column(
                       children: [
                         Padding(
