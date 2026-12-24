@@ -6,6 +6,7 @@ import 'app_constants.dart';
 import 'models/food_item.dart';
 import 'database/database_helper.dart';
 import 'pages/kontak_page.dart';
+import 'utils/food_validator.dart';
 
 void main() {
   runApp(const SisiBaikApp());
@@ -950,7 +951,8 @@ class TambahMakananPage extends StatefulWidget {
   });
 
   @override
-  State<TambahMakananPage> createState() => _TambahMakananPageState();
+  State<TambahMakananPage> createState() =>
+      _TambahMakananPageState();
 }
 
 class _TambahMakananPageState extends State<TambahMakananPage> {
@@ -999,31 +1001,31 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
     super.dispose();
   }
 
+  // VALIDASI DAN SIMPAN MAKANAN
   void simpanMakanan() {
-    if (namaController.text.trim().isEmpty ||
-        deskripsiController.text.trim().isEmpty ||
-        lokasiController.text.trim().isEmpty ||
-        porsiController.text.trim().isEmpty ||
-        waktuController.text.trim().isEmpty ||
-        nomorTeleponController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Semua kolom harus diisi!'),
-        ),
-      );
-      return;
-    }
+final pesanError = FoodValidator.validateForm(
+  nama: namaController.text,
+  deskripsi: deskripsiController.text,
+  lokasi: lokasiController.text,
+  porsi: porsiController.text,
+  batasWaktu: waktuController.text,
+);
 
-    final porsi = int.tryParse(porsiController.text);
+if (pesanError != null ||
+    nomorTeleponController.text.trim().isEmpty) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        pesanError ??
+            'Nomor telepon wajib diisi.',
+      ),
+      backgroundColor: Colors.red,
+    ),
+  );
+  return;
+}
 
-    if (porsi == null || porsi <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Jumlah porsi harus berupa angka positif.'),
-        ),
-      );
-      return;
-    }
+    final porsi = int.parse(porsiController.text.trim());
 
     // Membersihkan spasi, tanda kurung, dan tanda hubung nomor telepon.
     final nomor = nomorTeleponController.text.trim();
@@ -1043,7 +1045,8 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
     }
 
     final makananBaru = FoodItem(
-      id: widget.item?.id ?? DateTime.now().microsecondsSinceEpoch,
+      id: widget.item?.id ??
+          DateTime.now().microsecondsSinceEpoch,
       nama: namaController.text.trim(),
       deskripsi: deskripsiController.text.trim(),
       lokasi: lokasiController.text.trim(),
@@ -1065,7 +1068,9 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
       backgroundColor: cream,
       appBar: AppBar(
         title: Text(
-          widget.item == null ? 'Bagikan Makanan' : 'Edit Makanan',
+          widget.item == null
+              ? 'Bagikan Makanan'
+              : 'Edit Makanan',
         ),
       ),
       body: ListView(
@@ -1080,12 +1085,15 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
               fontWeight: FontWeight.bold,
             ),
           ),
+
           const SizedBox(height: 8),
+
           Text(
             widget.item == null
                 ? 'Lengkapi informasi makanan yang ingin kamu bagikan.'
                 : 'Ubah informasi makanan yang sudah kamu publikasikan.',
           ),
+
           const SizedBox(height: 25),
 
           formInput(
@@ -1102,14 +1110,16 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
           ),
 
           const SizedBox(height: 12),
+
           const Text(
             'Kategori Makanan',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
+
           const SizedBox(height: 8),
 
           DropdownButtonFormField<String>(
-            value: kategori,
+            initialValue: kategori,
             decoration: InputDecoration(
               filled: true,
               fillColor: Colors.white,
@@ -1204,7 +1214,9 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
               fontWeight: FontWeight.bold,
             ),
           ),
+
           const SizedBox(height: 8),
+
           TextField(
             controller: controller,
             maxLines: maxLines,

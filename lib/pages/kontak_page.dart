@@ -11,7 +11,24 @@ class KontakPage extends StatefulWidget {
   State<KontakPage> createState() => _KontakPageState();
 }
 
-class _KontakPageState extends State<KontakPage> {
+class _KontakPageState extends State<KontakPage>
+    with WidgetsBindingObserver {
+  bool _menungguKembaliDariPengaturan = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _menungguKembaliDariPengaturan) {
+      _menungguKembaliDariPengaturan = false;
+      _muatKontak();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
   List<Contact> _kontak = [];
   bool _memuat = true;
   bool _izinDiberikan = false;
@@ -23,9 +40,9 @@ class _KontakPageState extends State<KontakPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _muatKontak();
   }
-
   Future<void> _muatKontak() async {
     if (mounted) {
       setState(() {
@@ -278,9 +295,14 @@ class _KontakPageState extends State<KontakPage> {
 
   Future<void> _bukaPengaturanIzin() async {
     try {
+      _menungguKembaliDariPengaturan = true;
       await FlutterContacts.permissions.openSettings();
     } catch (e) {
-      if (mounted) _pesanSingkat('Tidak dapat membuka pengaturan izin: $e');
+      _menungguKembaliDariPengaturan = false;
+
+      if (mounted) {
+        _pesanSingkat('Tidak dapat membuka pengaturan izin: $e');
+      }
     }
   }
 
@@ -289,7 +311,7 @@ class _KontakPageState extends State<KontakPage> {
     final daftarKontak = _kontak.where((kontak) {
       final nama = (kontak.displayName ?? '').toLowerCase();
       final nomor = kontak.phones.map((item) => item.number).join(' ');
-      final kata = _pencarian.toLowerCase();
+      final kata = _pencarian.trim().toLowerCase();
       return nama.contains(kata) || nomor.toLowerCase().contains(kata);
     }).toList();
 
@@ -310,10 +332,10 @@ class _KontakPageState extends State<KontakPage> {
       ),
       body: _memuat
           ? const Center(child: CircularProgressIndicator())
-          : !_izinDiberikan
-              ? _buildStatusIzin()
-              : _pesanError != null
-                  ? _buildError()
+          : _pesanError != null
+              ? _buildError()
+              : !_izinDiberikan
+                  ? _buildStatusIzin()
                   : Column(
                       children: [
                         Padding(
@@ -356,16 +378,18 @@ class _KontakPageState extends State<KontakPage> {
                         ),
                         Expanded(
                           child: daftarKontak.isEmpty
-                              ? const Center(
-                                  child: Padding(
-                                    padding: EdgeInsets.all(24),
-                                    child: Text(
-                                      'Kontak tidak ditemukan atau belum memiliki data.\n'
-                                      'Kamu tetap dapat menggunakan nomor manual.',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                )
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  _pencarian.trim().isNotEmpty
+                                      ? 'Kontak dengan nama atau nomor "${_pencarian.trim()}" tidak ditemukan.'
+                                      : 'Belum ada kontak yang dapat ditampilkan.\n'
+                                          'Kamu tetap dapat menggunakan nomor manual.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
                               : RefreshIndicator(
                                   onRefresh: _muatKontak,
                                   child: ListView.builder(

@@ -96,6 +96,58 @@ class DatabaseHelper {
     return result.map((data) => FoodItem.fromMap(data)).toList();
   }
 
+  // MENCARI MAKANAN BERDASARKAN ID
+  Future<FoodItem?> getMakananById(int id) async {
+    final db = await instance.database;
+
+    final result = await db.query(
+      'makanan',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+
+    if (result.isEmpty) {
+      return null;
+    }
+
+    return FoodItem.fromMap(result.first);
+  }
+
+  // MENCARI MAKANAN BERDASARKAN NAMA
+  Future<List<FoodItem>> cariMakanan(String kataKunci) async {
+    final db = await instance.database;
+
+    final keyword = kataKunci.trim();
+
+    if (keyword.isEmpty) {
+      return getSemuaMakanan();
+    }
+
+    final result = await db.query(
+      'makanan',
+      where: 'nama LIKE ?',
+      whereArgs: ['%$keyword%'],
+      orderBy: 'id DESC',
+    );
+
+    return result.map((data) => FoodItem.fromMap(data)).toList();
+  }
+
+  // MEMFILTER MAKANAN BERDASARKAN STATUS
+  Future<List<FoodItem>> getMakananByStatus(String status) async {
+    final db = await instance.database;
+
+    final result = await db.query(
+      'makanan',
+      where: 'status = ?',
+      whereArgs: [status],
+      orderBy: 'id DESC',
+    );
+
+    return result.map((data) => FoodItem.fromMap(data)).toList();
+  }
+
   Future<int> updateMakanan(FoodItem makanan) async {
     final db = await instance.database;
     return db.update(
