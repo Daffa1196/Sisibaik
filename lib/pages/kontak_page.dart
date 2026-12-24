@@ -356,16 +356,18 @@ class _KontakPageState extends State<KontakPage> {
                         ),
                         Expanded(
                           child: daftarKontak.isEmpty
-                              ? const Center(
-                                  child: Padding(
-                                    padding: EdgeInsets.all(24),
-                                    child: Text(
-                                      'Kontak tidak ditemukan atau belum memiliki data.\n'
-                                      'Kamu tetap dapat menggunakan nomor manual.',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                )
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  _pencarian.trim().isNotEmpty
+                                      ? 'Kontak dengan nama atau nomor "${_pencarian.trim()}" tidak ditemukan.'
+                                      : 'Belum ada kontak yang dapat ditampilkan.\n'
+                                          'Kamu tetap dapat menggunakan nomor manual.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            )
                               : RefreshIndicator(
                                   onRefresh: _muatKontak,
                                   child: ListView.builder(
