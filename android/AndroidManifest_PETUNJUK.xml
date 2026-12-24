@@ -1,0 +1,17 @@
+<!-- Tambahkan isi berikut ke AndroidManifest.xml, langsung di dalam <manifest>
+     dan sebelum tag <application>. Jangan mengganti seluruh AndroidManifest.xml. -->
+
+<uses-permission android:name="android.permission.READ_CONTACTS" />
+
+<!-- Diperlukan agar canLaunchUrl dapat memeriksa aplikasi dialer dan SMS
+     pada Android 11 (API 30) atau lebih baru. -->
+<queries>
+    <intent>
+        <action android:name="android.intent.action.VIEW" />
+        <data android:scheme="tel" />
+    </intent>
+    <intent>
+        <action android:name="android.intent.action.VIEW" />
+        <data android:scheme="sms" />
+    </intent>
+</queries>
