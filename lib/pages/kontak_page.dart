@@ -289,7 +289,7 @@ class _KontakPageState extends State<KontakPage> {
     final daftarKontak = _kontak.where((kontak) {
       final nama = (kontak.displayName ?? '').toLowerCase();
       final nomor = kontak.phones.map((item) => item.number).join(' ');
-      final kata = _pencarian.toLowerCase();
+      final kata = _pencarian.trim().toLowerCase();
       return nama.contains(kata) || nomor.toLowerCase().contains(kata);
     }).toList();
 
