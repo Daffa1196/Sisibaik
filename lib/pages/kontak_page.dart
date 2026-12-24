@@ -11,7 +11,24 @@ class KontakPage extends StatefulWidget {
   State<KontakPage> createState() => _KontakPageState();
 }
 
-class _KontakPageState extends State<KontakPage> {
+class _KontakPageState extends State<KontakPage>
+    with WidgetsBindingObserver {
+  bool _menungguKembaliDariPengaturan = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        _menungguKembaliDariPengaturan) {
+      _menungguKembaliDariPengaturan = false;
+      _muatKontak();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
   List<Contact> _kontak = [];
   bool _memuat = true;
   bool _izinDiberikan = false;
@@ -23,9 +40,9 @@ class _KontakPageState extends State<KontakPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _muatKontak();
   }
-
   Future<void> _muatKontak() async {
     if (mounted) {
       setState(() {
@@ -278,9 +295,14 @@ class _KontakPageState extends State<KontakPage> {
 
   Future<void> _bukaPengaturanIzin() async {
     try {
+      _menungguKembaliDariPengaturan = true;
       await FlutterContacts.permissions.openSettings();
     } catch (e) {
-      if (mounted) _pesanSingkat('Tidak dapat membuka pengaturan izin: $e');
+      _menungguKembaliDariPengaturan = false;
+
+      if (mounted) {
+        _pesanSingkat('Tidak dapat membuka pengaturan izin: $e');
+      }
     }
   }
 
