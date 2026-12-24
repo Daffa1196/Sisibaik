@@ -1,30 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:uts/main.dart';
+import 'package:uts/models/food_item.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const SisiBaikApp());
+  group('FoodItem Model Test', () {
+    test('Data makanan berhasil disimpan dan dibaca kembali', () {
+      final makanan = FoodItem(
+        id: 1,
+        nama: 'Nasi Kotak Ayam',
+        deskripsi: 'Nasi dan ayam goreng',
+        lokasi: 'Pontianak Kota',
+        kategori: 'Makanan Berat',
+        emoji: '🍱',
+        batasWaktu: 'Hari ini, 18.00',
+        porsi: 5,
+        status: 'Tersedia',
+        pemilikId: 'pengguna_lokal',
+        nomorTelepon: '081234567890',
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      final dataMap = makanan.toMap();
+      final hasil = FoodItem.fromMap(dataMap);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(hasil.id, 1);
+      expect(hasil.nama, 'Nasi Kotak Ayam');
+      expect(hasil.lokasi, 'Pontianak Kota');
+      expect(hasil.porsi, 5);
+      expect(hasil.nomorTelepon, '081234567890');
+      expect(hasil.pemilikId, 'pengguna_lokal');
+      expect(hasil.status, 'Tersedia');
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('Nomor telepon default kosong', () {
+      final makanan = FoodItem(
+        id: 2,
+        nama: 'Roti Cokelat',
+        deskripsi: 'Roti masih segar',
+        lokasi: 'Pontianak Selatan',
+        kategori: 'Roti',
+        emoji: '🍞',
+        batasWaktu: 'Hari ini, 20.00',
+        porsi: 8,
+      );
+
+      expect(makanan.nomorTelepon, '');
+    });
   });
 }

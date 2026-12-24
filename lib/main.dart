@@ -1,4 +1,7 @@
+
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import 'app_constants.dart';
 import 'models/food_item.dart';
 import 'database/database_helper.dart';
@@ -8,6 +11,9 @@ import 'utils/food_validator.dart';
 void main() {
   runApp(const SisiBaikApp());
 }
+
+// Identitas lokal sementara. Belum merupakan sistem login multi-pengguna.
+const String penggunaAktifId = 'pengguna_lokal';
 
 // APLIKASI UTAMA
 class SisiBaikApp extends StatelessWidget {
@@ -39,9 +45,6 @@ class MainPage extends StatefulWidget {
   @override
   State<MainPage> createState() => _MainPageState();
 }
-
-// Identitas lokal sementara. Belum merupakan sistem login multi-pengguna.
-const String penggunaAktifId = 'pengguna_lokal';
 
 class _MainPageState extends State<MainPage> {
   int halamanAktif = 0;
@@ -102,15 +105,21 @@ class _MainPageState extends State<MainPage> {
 
     if (hasil != null) {
       hasil.pemilikId = penggunaAktifId;
+
       try {
         await DatabaseHelper.instance.insertMakanan(hasil);
         await muatMakanan();
+
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Makanan berhasil dipublikasikan!')),
+          const SnackBar(
+            content: Text('Makanan berhasil dipublikasikan!'),
+          ),
         );
       } catch (e) {
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Gagal menyimpan makanan: $e')),
         );
@@ -134,15 +143,19 @@ class _MainPageState extends State<MainPage> {
 
     if (aksi == 'ambil') {
       item.status = 'Dipesan';
+
       try {
         await DatabaseHelper.instance.updateMakanan(item);
         await muatMakanan();
+
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${item.nama} berhasil dipesan!')),
         );
       } catch (e) {
         if (!mounted) return;
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Gagal memperbarui status: $e')),
         );
@@ -154,17 +167,24 @@ class _MainPageState extends State<MainPage> {
           builder: (context) => TambahMakananPage(item: item),
         ),
       );
+
       if (hasilEdit != null) {
         hasilEdit.pemilikId = penggunaAktifId;
+
         try {
           await DatabaseHelper.instance.updateMakanan(hasilEdit);
           await muatMakanan();
+
           if (!mounted) return;
+
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Makanan berhasil diperbarui!')),
+            const SnackBar(
+              content: Text('Makanan berhasil diperbarui!'),
+            ),
           );
         } catch (e) {
           if (!mounted) return;
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Gagal mengedit makanan: $e')),
           );
@@ -197,12 +217,17 @@ class _MainPageState extends State<MainPage> {
         try {
           await DatabaseHelper.instance.hapusMakanan(item.id);
           await muatMakanan();
+
           if (!mounted) return;
+
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Makanan berhasil dihapus.')),
+            const SnackBar(
+              content: Text('Makanan berhasil dihapus.'),
+            ),
           );
         } catch (e) {
           if (!mounted) return;
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Gagal menghapus makanan: $e')),
           );
@@ -624,11 +649,87 @@ class DetailMakananPage extends StatelessWidget {
     required this.milikSaya,
   });
 
+  // Membuka aplikasi telepon
+  Future<void> hubungiTelepon(BuildContext context) async {
+    final nomor = item.nomorTelepon.trim();
+
+    if (nomor.isEmpty) return;
+
+    final uri = Uri(
+      scheme: 'tel',
+      path: nomor,
+    );
+
+    try {
+      final berhasil = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasil && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat membuka aplikasi telepon.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Terjadi kesalahan saat membuka telepon.'),
+        ),
+      );
+    }
+  }
+
+  // Membuka aplikasi SMS dengan pesan otomatis
+  Future<void> hubungiSMS(BuildContext context) async {
+    final nomor = item.nomorTelepon.trim();
+
+    if (nomor.isEmpty) return;
+
+    final uri = Uri(
+      scheme: 'sms',
+      path: nomor,
+      queryParameters: {
+        'body':
+            'Halo, saya ingin menghubungi Anda terkait makanan ${item.nama} di SisiBaik.',
+      },
+    );
+
+    try {
+      final berhasil = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasil && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat membuka aplikasi SMS.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Terjadi kesalahan saat membuka SMS.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: cream,
-      appBar: AppBar(title: const Text('Detail Makanan')),
+      appBar: AppBar(
+        title: const Text('Detail Makanan'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -639,27 +740,69 @@ class DetailMakananPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
             ),
             child: Center(
-              child: Text(item.emoji, style: const TextStyle(fontSize: 100)),
+              child: Text(
+                item.emoji,
+                style: const TextStyle(fontSize: 100),
+              ),
             ),
           ),
           const SizedBox(height: 20),
           Text(
             item.nama,
-            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
-          Text(item.deskripsi, style: const TextStyle(fontSize: 14, height: 1.6)),
+          Text(
+            item.deskripsi,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.6,
+            ),
+          ),
           const SizedBox(height: 20),
-          detailBaris(Icons.location_on, 'Lokasi', item.lokasi),
-          detailBaris(Icons.category, 'Kategori', item.kategori),
-          detailBaris(Icons.restaurant, 'Jumlah', '${item.porsi} porsi'),
-          detailBaris(Icons.access_time, 'Batas pengambilan', item.batasWaktu),
+
+          detailBaris(
+            Icons.location_on,
+            'Lokasi',
+            item.lokasi,
+          ),
+          detailBaris(
+            Icons.category,
+            'Kategori',
+            item.kategori,
+          ),
+          detailBaris(
+            Icons.restaurant,
+            'Jumlah',
+            '${item.porsi} porsi',
+          ),
+          detailBaris(
+            Icons.access_time,
+            'Batas pengambilan',
+            item.batasWaktu,
+          ),
           detailBaris(
             Icons.person_outline,
             'Status pemilik',
-            milikSaya ? 'Dipublikasikan oleh saya' : 'Makanan komunitas/pengguna lain',
+            milikSaya
+                ? 'Dipublikasikan oleh saya'
+                : 'Makanan komunitas/pengguna lain',
           ),
+
+          // INFORMASI NOMOR TELEPON
+          detailBaris(
+            Icons.phone,
+            'Nomor Telepon Pemilik',
+            item.nomorTelepon.isEmpty
+                ? 'Belum tersedia'
+                : item.nomorTelepon,
+          ),
+
           const SizedBox(height: 25),
+
           if (milikSaya) ...[
             SizedBox(
               height: 52,
@@ -678,11 +821,65 @@ class DetailMakananPage extends StatelessWidget {
               height: 52,
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context, 'hapus'),
-                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                label: const Text('Hapus Makanan', style: TextStyle(color: Colors.red)),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.red,
+                ),
+                label: const Text(
+                  'Hapus Makanan',
+                  style: TextStyle(color: Colors.red),
+                ),
               ),
             ),
           ] else ...[
+            // TOMBOL TELEPON DAN SMS
+            if (item.nomorTelepon.isNotEmpty) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () => hubungiTelepon(context),
+                        icon: const Icon(Icons.call),
+                        label: const Text('Telepon'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: hijau,
+                          side: const BorderSide(color: hijau),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: () => hubungiSMS(context),
+                        icon: const Icon(Icons.sms),
+                        label: const Text('SMS'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: hijau,
+                          side: const BorderSide(color: hijau),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 15),
+            ] else ...[
+              const Text(
+                'Nomor telepon pemilik belum tersedia.',
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 15),
+            ],
+
+            // TOMBOL AMBIL MAKANAN
             SizedBox(
               height: 52,
               child: ElevatedButton(
@@ -694,7 +891,9 @@ class DetailMakananPage extends StatelessWidget {
                   foregroundColor: Colors.white,
                 ),
                 child: Text(
-                  item.status == 'Tersedia' ? 'Ambil Makanan' : 'Sudah Dipesan',
+                  item.status == 'Tersedia'
+                      ? 'Ambil Makanan'
+                      : 'Sudah Dipesan',
                   style: const TextStyle(fontSize: 16),
                 ),
               ),
@@ -705,7 +904,11 @@ class DetailMakananPage extends StatelessWidget {
     );
   }
 
-  Widget detailBaris(IconData icon, String judul, String isi) {
+  Widget detailBaris(
+    IconData icon,
+    String judul,
+    String isi,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 17),
       child: Row(
@@ -716,8 +919,19 @@ class DetailMakananPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(judul, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                Text(isi, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  judul,
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  isi,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),
@@ -731,7 +945,10 @@ class DetailMakananPage extends StatelessWidget {
 class TambahMakananPage extends StatefulWidget {
   final FoodItem? item;
 
-  const TambahMakananPage({super.key, this.item});
+  const TambahMakananPage({
+    super.key,
+    this.item,
+  });
 
   @override
   State<TambahMakananPage> createState() =>
@@ -744,6 +961,7 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
   final lokasiController = TextEditingController();
   final porsiController = TextEditingController();
   final waktuController = TextEditingController();
+  final nomorTeleponController = TextEditingController();
 
   String kategori = 'Makanan Berat';
 
@@ -766,6 +984,7 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
       lokasiController.text = item.lokasi;
       porsiController.text = item.porsi.toString();
       waktuController.text = item.batasWaktu;
+      nomorTeleponController.text = item.nomorTelepon;
       kategori = item.kategori;
     }
   }
@@ -777,30 +996,53 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
     lokasiController.dispose();
     porsiController.dispose();
     waktuController.dispose();
+    nomorTeleponController.dispose();
+
     super.dispose();
   }
 
   // VALIDASI DAN SIMPAN MAKANAN
   void simpanMakanan() {
-    final pesanError = FoodValidator.validateForm(
-      nama: namaController.text,
-      deskripsi: deskripsiController.text,
-      lokasi: lokasiController.text,
-      porsi: porsiController.text,
-      batasWaktu: waktuController.text,
+final pesanError = FoodValidator.validateForm(
+  nama: namaController.text,
+  deskripsi: deskripsiController.text,
+  lokasi: lokasiController.text,
+  porsi: porsiController.text,
+  batasWaktu: waktuController.text,
+);
+
+if (pesanError != null ||
+    nomorTeleponController.text.trim().isEmpty) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        pesanError ??
+            'Nomor telepon wajib diisi.',
+      ),
+      backgroundColor: Colors.red,
+    ),
+  );
+  return;
+}
+
+    final porsi = int.parse(porsiController.text.trim());
+
+    // Membersihkan spasi, tanda kurung, dan tanda hubung nomor telepon.
+    final nomor = nomorTeleponController.text.trim();
+    final nomorBersih = nomor.replaceAll(
+      RegExp(r'[\s()-]'),
+      '',
     );
 
-    if (pesanError != null) {
+    // Memastikan nomor telepon valid.
+    if (!RegExp(r'^\+?[0-9]{8,15}$').hasMatch(nomorBersih)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(pesanError),
-          backgroundColor: Colors.red,
+        const SnackBar(
+          content: Text('Masukkan nomor telepon yang valid.'),
         ),
       );
       return;
     }
-
-    final porsi = int.parse(porsiController.text.trim());
 
     final makananBaru = FoodItem(
       id: widget.item?.id ??
@@ -814,6 +1056,7 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
       porsi: porsi,
       status: widget.item?.status ?? 'Tersedia',
       pemilikId: widget.item?.pemilikId ?? penggunaAktifId,
+      nomorTelepon: nomorBersih,
     );
 
     Navigator.pop(context, makananBaru);
@@ -919,6 +1162,14 @@ class _TambahMakananPageState extends State<TambahMakananPage> {
             'Batas Waktu Pengambilan',
             waktuController,
             'Contoh: Hari ini, 18.00',
+          ),
+
+          // INPUT NOMOR TELEPON
+          formInput(
+            'Nomor Telepon Pemilik',
+            nomorTeleponController,
+            'Contoh: 081234567890',
+            keyboard: TextInputType.phone,
           ),
 
           const SizedBox(height: 20),
@@ -1133,7 +1384,11 @@ class ProfilPage extends StatelessWidget {
             ),
             onPressed: () {
               final baru = controller.text.trim();
-              if (baru.isNotEmpty) onSimpanNama(baru);
+
+              if (baru.isNotEmpty) {
+                onSimpanNama(baru);
+              }
+
               Navigator.pop(ctx);
             },
             child: const Text('Simpan'),
@@ -1149,7 +1404,9 @@ class ProfilPage extends StatelessWidget {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(20),
+        ),
       ),
       builder: (ctx) => SafeArea(
         child: ListView(
@@ -1168,10 +1425,16 @@ class ProfilPage extends StatelessWidget {
             ),
             ...daftarLokasi.map(
               (item) => ListTile(
-                leading: const Icon(Icons.location_on, color: hijau),
+                leading: const Icon(
+                  Icons.location_on,
+                  color: hijau,
+                ),
                 title: Text(item),
                 trailing: item == lokasi
-                    ? const Icon(Icons.check_circle, color: hijau)
+                    ? const Icon(
+                        Icons.check_circle,
+                        color: hijau,
+                      )
                     : null,
                 onTap: () {
                   onSimpanLokasi(item);
@@ -1192,7 +1455,9 @@ class ProfilPage extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => Scaffold(
           backgroundColor: cream,
-          appBar: AppBar(title: const Text('Tentang SisiBaik')),
+          appBar: AppBar(
+            title: const Text('Tentang SisiBaik'),
+          ),
           body: ListView(
             padding: const EdgeInsets.all(24),
             children: const [
@@ -1200,7 +1465,11 @@ class ProfilPage extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 45,
                   backgroundColor: hijau,
-                  child: Icon(Icons.eco, size: 50, color: Colors.white),
+                  child: Icon(
+                    Icons.eco,
+                    size: 50,
+                    color: Colors.white,
+                  ),
                 ),
               ),
               SizedBox(height: 15),
@@ -1220,7 +1489,10 @@ class ProfilPage extends StatelessWidget {
                 'berlebih yang masih layak konsumsi kepada masyarakat '
                 'sekitar. Tujuannya mengurangi limbah makanan sekaligus '
                 'membantu sesama.',
-                style: TextStyle(fontSize: 15, height: 1.6),
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.6,
+                ),
               ),
               SizedBox(height: 15),
               Text(
@@ -1228,7 +1500,10 @@ class ProfilPage extends StatelessWidget {
                 '1. Pemberi mempublikasikan makanan.\n'
                 '2. Pencari menemukan dan memesan makanan.\n'
                 '3. Makanan diambil sesuai lokasi dan batas waktu.',
-                style: TextStyle(fontSize: 15, height: 1.6),
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.6,
+                ),
               ),
             ],
           ),
@@ -1243,8 +1518,9 @@ class ProfilPage extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Versi Aplikasi'),
-        content:
-            const Text('SisiBaik versi 1.0\nAplikasi sudah versi terbaru.'),
+        content: const Text(
+          'SisiBaik versi 1.0\nAplikasi sudah versi terbaru.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -1273,7 +1549,11 @@ class ProfilPage extends StatelessWidget {
           child: CircleAvatar(
             radius: 50,
             backgroundColor: hijauMuda,
-            child: Icon(Icons.person, size: 60, color: hijau),
+            child: Icon(
+              Icons.person,
+              size: 60,
+              color: hijau,
+            ),
           ),
         ),
         const SizedBox(height: 15),
@@ -1331,7 +1611,10 @@ class ProfilPage extends StatelessWidget {
         leading: Icon(icon, color: hijau),
         title: Text(judul),
         subtitle: subtitle != null ? Text(subtitle) : null,
-        trailing: const Icon(Icons.arrow_forward_ios, size: 15),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 15,
+        ),
       ),
     );
   }

@@ -1,3 +1,4 @@
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -23,7 +24,7 @@ class DatabaseHelper {
 
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -41,7 +42,8 @@ class DatabaseHelper {
         batasWaktu TEXT,
         porsi INTEGER,
         status TEXT,
-        pemilikId TEXT NOT NULL DEFAULT 'komunitas'
+        pemilikId TEXT NOT NULL DEFAULT 'komunitas',
+        nomorTelepon TEXT NOT NULL DEFAULT ''
       )
     ''');
 
@@ -73,6 +75,12 @@ class DatabaseHelper {
 
     if (oldVersion < 3) {
       await _buatTabelPesan(db);
+    }
+
+    if (oldVersion < 4) {
+      await db.execute(
+        "ALTER TABLE makanan ADD COLUMN nomorTelepon TEXT NOT NULL DEFAULT ''",
+      );
     }
   }
 
@@ -152,7 +160,11 @@ class DatabaseHelper {
 
   Future<int> hapusMakanan(int id) async {
     final db = await instance.database;
-    return db.delete('makanan', where: 'id = ?', whereArgs: [id]);
+    return db.delete(
+      'makanan',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   // FITUR CHAT LOKAL
